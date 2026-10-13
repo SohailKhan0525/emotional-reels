@@ -9,8 +9,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # Twice daily: 12:00 UTC = 17:30 IST, 15:00 UTC = 20:30 IST.
-    - cron: "0 12,15 * * *"
+    # Once daily: 12:00 UTC = 17:30 IST.
+    - cron: "0 12 * * *"
 
 permissions:
   contents: read
