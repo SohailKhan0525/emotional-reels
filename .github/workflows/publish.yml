@@ -57,7 +57,7 @@ jobs:
             output/caption.txt
             output/quote.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
       - name: Check audio file
         id: audio
         shell: bash
@@ -82,6 +82,6 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
-          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
-          META_GRAPH_BASE_URL: ${{ vars.META_GRAPH_BASE_URL }}
+          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION || 'v26.0' }}
+          META_GRAPH_BASE_URL: ${{ vars.META_GRAPH_BASE_URL || 'https://graph.instagram.com' }}
         run: python src/publish_instagram.py
