@@ -24,7 +24,7 @@ python src/generate_reel.py
 The video is written to `output/reel.mp4` and the caption to `output/caption.txt`. The video intentionally contains no music.
 
 ## Make it emotional
-Edit `content/quotes.json` to add or revise original short text and captions. The generator chooses a quote based on the date and run slot so the two daily drafts can differ. Review every draft before posting.
+There are 100 original cinematic, stoic, cosmic, grief-and-resilience scripts in `content/quotes.json`, inspired by the emotional scale and moral weight of superhero sci-fi stories without copying film dialogue. Edit this file to add or revise original text and captions. The generator chooses a quote based on the date and run slot so the two daily drafts can differ. Review every draft before posting.
 
 ## Important
 - This workflow only generates drafts. It does not post to Instagram and does not need Instagram API credentials.
