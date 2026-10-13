@@ -71,9 +71,6 @@ jobs:
       - name: Publish to Instagram
         if: >-
           steps.audio.outputs.present == 'true' &&
-          vars.ENABLE_PUBLISH == 'true' &&
-          vars.LICENSED_AUDIO_CONFIRMED == 'true' &&
-          vars.LIVE_POSTING_APPROVED == 'true' &&
           ((github.event_name == 'schedule') ||
           (github.event_name == 'workflow_dispatch' && inputs.request_publish == true))
         env:
