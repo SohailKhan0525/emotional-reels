@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import subprocess
+import textwrap
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,13 +13,11 @@ QUOTES = ROOT / "content" / "quotes.json"
 MUSIC = ROOT / "assets" / "music" / "background.mp3"
 OUT = ROOT / "output"
 
-# Five fixed 2-second beats: black, purple, blue, burgundy, black.
+# Clean minimalist style: pure black background, white centered text, 9:16 vertical.
 DURATION_SECONDS = 10
-BACKGROUND_BEATS = [
-    "drawbox=x=0:y=0:w=iw:h=ih:color=0x000000:t=fill:enable='between(t\\,2\\,4)'",
-    "drawbox=x=0:y=0:w=iw:h=ih:color=0x182448:t=fill:enable='between(t\\,4\\,6)'",
-    "drawbox=x=0:y=0:w=iw:h=ih:color=0x51243A:t=fill:enable='between(t\\,6\\,8)'",
-]
+FRAME_WIDTH = 1080
+FRAME_HEIGHT = 1920
+WRAP_WIDTH = 20
 
 
 def main() -> None:
@@ -32,27 +31,37 @@ def main() -> None:
     key = f"{now:%Y-%m-%d}-{slot if slot != 'auto' else now.hour // 3}"
     index = int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(quotes)
     quote = quotes[index]
+
+    # Wrap each supplied line so long lines cannot run off the vertical frame.
+    source_lines = str(quote["text"]).splitlines()
+    wrapped_lines = []
+    for line in source_lines:
+        if not line.strip():
+            wrapped_lines.append("")
+        else:
+            wrapped_lines.extend(textwrap.wrap(
+                line, width=WRAP_WIDTH, break_long_words=True, break_on_hyphens=False
+            ))
+    wrapped_text = "\n".join(wrapped_lines).strip()
     text_file = OUT / "reel_text.txt"
-    text_file.write_text(quote["text"], encoding="utf-8")
+    text_file.write_text(wrapped_text, encoding="utf-8")
 
     font = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-    # Keep the quote text larger, centered, and legible on a vertical phone screen.
-    video_filters = [
-        *BACKGROUND_BEATS,
-        f"drawtext=fontfile={font}:textfile={text_file}:fontcolor=0xfaf7ff:"
-        "fontsize=82:line_spacing=32:fix_bounds=true:"
+    # Larger, high-contrast type with a subtle shadow; no color panels or background changes.
+    video_filter = (
+        f"drawtext=fontfile={font}:textfile={text_file}:fontcolor=white:"
+        "fontsize=76:line_spacing=24:fix_bounds=true:"
         "x=(w-text_w)/2:y=(h-text_h)/2:"
-        "box=1:boxcolor=0x080910@0.30:boxborderw=54",
-        "fade=t=in:st=0:d=0.25",
-        f"fade=t=out:st={DURATION_SECONDS - 0.35}:d=0.35",
-        "format=yuv420p",
-    ]
-    video_filter = ",".join(video_filters)
+        "shadowcolor=black@0.85:shadowx=2:shadowy=3,"
+        "fade=t=in:st=0:d=0.2,"
+        f"fade=t=out:st={DURATION_SECONDS - 0.3}:d=0.3,"
+        "setsar=1,format=yuv420p"
+    )
     output_video = OUT / "reel.mp4"
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "lavfi", "-i",
-        f"color=c=black:s=1080x1920:r=30:d={DURATION_SECONDS}",
+        f"color=c=black:s={FRAME_WIDTH}x{FRAME_HEIGHT}:r=30:d={DURATION_SECONDS}",
     ]
     if MUSIC.exists():
         cmd += ["-stream_loop", "-1", "-i", str(MUSIC)]
@@ -60,12 +69,13 @@ def main() -> None:
     cmd += [
         "-vf", video_filter, "-t", str(DURATION_SECONDS),
         "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-r", "30", "-pix_fmt", "yuv420p",
+        "-r", "30", "-s", f"{FRAME_WIDTH}x{FRAME_HEIGHT}",
+        "-pix_fmt", "yuv420p",
     ]
     if MUSIC.exists():
         cmd += [
             "-map", "0:v:0", "-map", "1:a:0", "-af",
-            f"afade=t=in:st=0:d=0.25,afade=t=out:st={DURATION_SECONDS - 1}:d=1,volume=0.22",
+            f"afade=t=in:st=0:d=0.2,afade=t=out:st={DURATION_SECONDS - 1}:d=1,volume=0.22",
             "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest",
         ]
     else:
@@ -77,11 +87,12 @@ def main() -> None:
     (OUT / "caption.txt").write_text(quote.get("caption", ""), encoding="utf-8")
     output_quote = dict(quote)
     output_quote["duration"] = DURATION_SECONDS
+    output_quote["text"] = wrapped_text
     (OUT / "quote.json").write_text(
         json.dumps(output_quote, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(
-        f"Rendered {DURATION_SECONDS}s Reel draft: {output_video}; "
+        f"Rendered {DURATION_SECONDS}s 9:16 black-background Reel: {output_video}; "
         f"quote index={index}; embedded_audio={MUSIC.exists()}"
     )
 
