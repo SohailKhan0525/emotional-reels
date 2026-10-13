@@ -1,13 +1,7 @@
-name: Generate and publish emotional Reels
+name: Generate emotional Reel drafts
 
 on:
   workflow_dispatch:
-    inputs:
-      publish:
-        description: "Publish to Instagram (requires ENABLE_PUBLISH=true and all secrets)"
-        required: true
-        type: boolean
-        default: false
   schedule:
     # Twice daily: 12:00 UTC = 17:30 IST, 15:00 UTC = 20:30 IST.
     - cron: "0 12,15 * * *"
@@ -16,18 +10,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: emotional-reels-publisher
+  group: emotional-reels-drafts
   cancel-in-progress: false
 
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        name: Checkout
-      - uses: actions/setup-python@v5
-        name: Set up Python
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
@@ -37,45 +31,24 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-dejavu-core
       - name: Install Python dependencies
         run: pip install -r requirements.txt
-      - name: Choose quote slot
+      - name: Choose daily slot
         id: slot
         shell: bash
         run: |
           HOUR=$(date -u +%H)
           if [ "$HOUR" -lt 14 ]; then SLOT=evening; else SLOT=night; fi
           echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
-      - name: Generate Reel
+      - name: Generate silent emotional Reel draft
         env:
           REEL_SLOT: ${{ steps.slot.outputs.slot }}
         run: python src/generate_reel.py
-      - name: Upload preview artifact
+      - name: Upload Reel and caption
         uses: actions/upload-artifact@v4
         with:
-          name: emotional-reel-preview-${{ github.run_number }}
-          path: output/
+          name: emotional-reel-draft-${{ github.run_number }}
+          path: |
+            output/reel.mp4
+            output/caption.txt
+            output/quote.json
           if-no-files-found: error
-          retention-days: 7
-      - name: Check background music
-        id: audio
-        shell: bash
-        run: |
-          if [ -f "assets/music/background.mp3" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Music missing; publishing will be skipped."
-          fi
-      - name: Publish Reel
-        if: >-
-          steps.audio.outputs.present == 'true' &&
-          ((github.event_name == 'schedule' && vars.ENABLE_PUBLISH == 'true') ||
-          (github.event_name == 'workflow_dispatch' && inputs.publish == true && vars.ENABLE_PUBLISH == 'true'))
-        env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
-          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
-          META_GRAPH_BASE_URL: ${{ vars.META_GRAPH_BASE_URL }}
-        run: python src/publish_instagram.py
+          retention-days: 14
