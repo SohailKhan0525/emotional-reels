@@ -32,7 +32,7 @@ This repository is set up for Instagram Login, which uses `instagram_business_ba
 
 ## Schedule and preview
 
-Scheduled runs are configured for 12:00 and 15:00 UTC (17:30 and 20:30 India Standard Time). GitHub may delay scheduled runs. Each run creates a preview artifact retained for 7 days.
+Scheduled runs are configured once daily at 12:00 UTC (17:30 India Standard Time). GitHub may delay scheduled runs. Each run creates a preview artifact retained for 7 days.
 
 To test generation without publishing:
 1. Open **Actions → Generate and publish emotional Reels**.
