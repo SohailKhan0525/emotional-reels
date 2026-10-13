@@ -1,43 +1,32 @@
-# Emotional Reels Automator
+# Emotional Reels — generate, then add music in Instagram
 
-Python + FFmpeg creates emotional text-based Instagram Reels and GitHub Actions can publish them through Meta's official Instagram Graph API.
+This project generates original emotional text-based vertical videos. For **Route B**, it does not embed Hans Zimmer's “S.T.A.Y.” audio and does not automatically publish to Instagram. You add the track using Instagram's music picker, then publish manually.
 
-## Safe defaults
-- Scheduled runs: 12:00 and 15:00 UTC (17:30 and 20:30 India Standard Time).
-- Publishing remains disabled until the Actions variable `ENABLE_PUBLISH` is set to `true`.
-- Publishing is skipped unless `assets/music/background.mp3` exists.
-- Use only audio/media you own or are licensed to publish. Never commit API tokens.
+## Daily plan
+GitHub Actions generates two different Reel drafts per day at approximately 17:30 and 20:30 India Standard Time (12:00 and 15:00 UTC). Scheduled workflow runs can be delayed by GitHub. Each run saves a preview MP4 and caption as a downloadable workflow artifact.
 
-## Preview
-Python 3.11+ and FFmpeg are required locally:
+## How to use each Reel
+1. Open the repository's **Actions** tab.
+2. Open the latest successful **Generate emotional Reel drafts** run.
+3. Download its artifact and extract the ZIP.
+4. Open Instagram, create a Reel, and upload `reel.mp4`.
+5. Use Instagram's music picker to search for **S.T.A.Y. — Hans Zimmer** and add it if available for your account/region.
+6. Adjust the music volume, preview the result, paste `caption.txt`, and publish manually.
+
+Availability and permitted use of music depend on Instagram's licensing, account type, region, and the track's current availability. Use music only through options Instagram makes available to your account.
+
+## Preview locally
+Python 3.11+ and FFmpeg are required:
 ```bash
 pip install -r requirements.txt
 python src/generate_reel.py
 ```
-Preview output is written to `output/`. Without the music file, generation creates a silent preview only; publishing is blocked.
+The video is written to `output/reel.mp4` and the caption to `output/caption.txt`. The video intentionally contains no music.
 
-## Add the same music to every Reel
-Upload your licensed track as `assets/music/background.mp3`. The renderer loops this same track for each video. Add the file through GitHub (or another private asset workflow) only if you have rights to store it there.
+## Make it emotional
+Edit `content/quotes.json` to add or revise original short text and captions. The generator chooses a quote based on the date and run slot so the two daily drafts can differ. Review every draft before posting.
 
-## Configure GitHub Actions
-In **Settings → Secrets and variables → Actions**, add these repository secrets:
-- `IG_USER_ID`
-- `IG_ACCESS_TOKEN`
-- `CLOUDINARY_CLOUD_NAME`
-- `CLOUDINARY_API_KEY`
-- `CLOUDINARY_API_SECRET`
-
-Add these repository variables:
-- `ENABLE_PUBLISH` = `false` initially
-- `META_GRAPH_API_VERSION` = a currently supported version from Meta's official documentation
-- Optional `META_GRAPH_BASE_URL` = `https://graph.facebook.com` for the Facebook Login API flow
-
-Run the workflow manually with publishing unchecked and inspect the uploaded preview artifact. Only enable publishing after audio, credentials, and an actual test are verified.
-
-## Instagram / Meta requirements
-This starter targets the Facebook Login Graph API flow: an Instagram professional account connected to a Facebook Page, with an access token and the required Instagram publishing permissions. Setup differs for Instagram Login. Check Meta's current documentation for supported API version, permissions, account eligibility, and limits.
-
-## Public video hosting
-The publishing script uploads each MP4 to Cloudinary so Meta can fetch a public HTTPS video URL. Check Cloudinary's current plan limits and terms.
-
-Scheduled Actions can start late; this is not exact-time delivery. GitHub-hosted runners are ephemeral, so generated content is selected from the quote list based on date and run slot.
+## Important
+- This workflow only generates drafts. It does not post to Instagram and does not need Instagram API credentials.
+- Do not commit copyrighted music or credentials.
+- The project is a starter; inspect the preview and adjust styling/content before relying on it daily.
