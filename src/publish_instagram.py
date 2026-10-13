@@ -34,8 +34,8 @@ def main() -> None:
     api_secret = required("CLOUDINARY_API_SECRET")
     ig_id = required("IG_USER_ID")
     token = required("IG_ACCESS_TOKEN")
-    version = required("META_GRAPH_API_VERSION")
-    base_url = os.getenv("META_GRAPH_BASE_URL", "https://graph.facebook.com").rstrip("/")
+    version = os.getenv("META_GRAPH_API_VERSION", "v26.0").strip() or "v26.0"
+    base_url = os.getenv("META_GRAPH_BASE_URL", "https://graph.instagram.com").rstrip("/")
     caption = CAPTION.read_text(encoding="utf-8").strip() if CAPTION.exists() else ""
 
     cloudinary.config(
