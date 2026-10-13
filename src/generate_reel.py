@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 QUOTES = ROOT / "content" / "quotes.json"
+MUSIC = ROOT / "assets" / "music" / "background.mp3"
 OUT = ROOT / "output"
 
 
@@ -41,17 +42,28 @@ def main() -> None:
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "lavfi", "-i",
         f"color=c=0x171522:s=1080x1920:r=30:d={duration}",
-        "-vf", video_filter, "-t", str(duration),
-        "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-r", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-        str(output_video),
     ]
+    if MUSIC.exists():
+        cmd += ["-stream_loop", "-1", "-i", str(MUSIC)]
+
+    cmd += ["-vf", video_filter, "-t", str(duration),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-r", "30", "-pix_fmt", "yuv420p"]
+    if MUSIC.exists():
+        cmd += ["-map", "0:v:0", "-map", "1:a:0", "-af",
+                f"afade=t=in:st=0:d=1,afade=t=out:st={max(duration - 2, 1)}:d=2,volume=0.22",
+                "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest"]
+    else:
+        cmd += ["-an"]
+        print("No assets/music/background.mp3 found: generated a silent draft. Auto-publishing will be skipped.")
+
+    cmd += ["-movflags", "+faststart", str(output_video)]
     subprocess.run(cmd, check=True)
     (OUT / "caption.txt").write_text(quote.get("caption", ""), encoding="utf-8")
     (OUT / "quote.json").write_text(
         json.dumps(quote, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(f"Rendered silent Reel draft: {output_video}; quote index={index}")
+    print(f"Rendered Reel draft: {output_video}; quote index={index}; embedded_audio={MUSIC.exists()}")
 
 
 if __name__ == "__main__":
