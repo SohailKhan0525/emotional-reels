@@ -1,7 +1,13 @@
-name: Generate emotional Reel drafts
+name: Generate and publish emotional Reels
 
 on:
   workflow_dispatch:
+    inputs:
+      request_publish:
+        description: "Request publishing (still requires all repository safety gates)"
+        required: true
+        type: boolean
+        default: false
   schedule:
     # Twice daily: 12:00 UTC = 17:30 IST, 15:00 UTC = 20:30 IST.
     - cron: "0 12,15 * * *"
@@ -10,13 +16,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: emotional-reels-drafts
+  group: emotional-reels-publisher
   cancel-in-progress: false
 
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,17 +44,44 @@ jobs:
           HOUR=$(date -u +%H)
           if [ "$HOUR" -lt 14 ]; then SLOT=evening; else SLOT=night; fi
           echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
-      - name: Generate silent emotional Reel draft
+      - name: Generate Reel
         env:
           REEL_SLOT: ${{ steps.slot.outputs.slot }}
         run: python src/generate_reel.py
-      - name: Upload Reel and caption
+      - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: emotional-reel-draft-${{ github.run_number }}
+          name: emotional-reel-${{ github.run_number }}
           path: |
             output/reel.mp4
             output/caption.txt
             output/quote.json
           if-no-files-found: error
           retention-days: 14
+      - name: Check audio file
+        id: audio
+        shell: bash
+        run: |
+          if [ -f "assets/music/background.mp3" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No licensed background.mp3; publish step will be skipped."
+          fi
+      - name: Publish to Instagram
+        if: >-
+          steps.audio.outputs.present == 'true' &&
+          vars.ENABLE_PUBLISH == 'true' &&
+          vars.LICENSED_AUDIO_CONFIRMED == 'true' &&
+          vars.LIVE_POSTING_APPROVED == 'true' &&
+          ((github.event_name == 'schedule') ||
+          (github.event_name == 'workflow_dispatch' && inputs.request_publish == true))
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
+          META_GRAPH_BASE_URL: ${{ vars.META_GRAPH_BASE_URL }}
+        run: python src/publish_instagram.py
