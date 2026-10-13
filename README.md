@@ -1,6 +1,6 @@
 # Emotional Reels — automatic generation and gated publishing
 
-This project generates 10-second vertical Reels with GitHub Actions. Each Reel starts black, switches through purple, blue, and burgundy backgrounds in 2-second beats, then ends black. Quote text is larger and centered. It can publish through Meta's official Instagram API only after all safety gates are deliberately enabled.
+This project generates 10-second vertical Reels with GitHub Actions. Each Reel uses a pure black background, larger centered white text with automatic line wrapping, and a fixed 9:16 (1080×1920) frame. It can publish through Meta's official Instagram API only after all safety gates are deliberately enabled.
 
 ## Publishing starts disabled
 
